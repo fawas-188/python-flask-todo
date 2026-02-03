@@ -7,7 +7,7 @@ from flask import Flask
 from auth import auth_bp, auth0_bp, github_bp, github_auth_bp
 from auth import is_codespaces, is_render
 from todo import todo_bp, init_app as init_todo 
-from todo import db, Todo
+from todo import db, Todo ,Category
 from admin import init_admin
 
 
@@ -59,7 +59,13 @@ else:
     redirect_uri = os.getenv('AUTH0_CALLBACK_URL', 'http://localhost:5000/callback')
 
 # Initialize admin interface (secured)
-init_admin(app, db, Todo)
+def init_admin(app, db, todo_model, category_model):
+    """Attach Babel and register secured admin views for the given models."""
+    Babel(app, locale_selector=lambda: 'en')
+    admin = Admin(app, name="Admin", template_mode="bootstrap4", index_view=AuthenticatedAdminIndexView())
+    admin.add_view(AuthenticatedModelView(todo_model, db.session,endpoint="todo_admin",name="Todos"))
+    admin.add_view(AuthenticatedModelView(category_model, db.session, endpoint="category_admin",name="Categories"))
+    return admin
 
 if __name__ == '__main__':
     app.run(debug=True)
